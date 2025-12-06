@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <title>Terme mit Klammern – Distributivgesetz</title>
+  <title>Terme und Klammern – Distributivgesetz</title>
   <style>
     :root {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI";
@@ -20,7 +20,7 @@
       border-radius: 16px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.1);
       padding: 2rem 2.5rem;
-      max-width: 520px;
+      max-width: 620px;
       width: 100%;
       box-sizing: border-box;
     }
@@ -32,28 +32,34 @@
     .subtitle {
       text-align: center;
       color: #4b5563;
-      margin-bottom: 0.8rem;
+      margin-bottom: 0.6rem;
       font-size: 0.9rem;
     }
-
+    .mode-text {
+      text-align: center;
+      color: #374151;
+      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
     .task-line {
       text-align: center;
-      font-size: 1.7rem;
+      font-size: 1.8rem;
       font-weight: 700;
-      margin-bottom: 0.8rem;
+      margin-bottom: 0.4rem;
     }
-
     .hint {
       text-align: center;
       font-size: 0.9rem;
       color: #6b7280;
       margin-bottom: 0.8rem;
+      min-height: 1.1rem;
     }
 
     .layout {
       display: grid;
-      grid-template-columns: auto repeat(4, 2.4rem);
-      gap: 0.18rem;
+      grid-template-columns: auto repeat(6, 2.4rem);
+      gap: 0.16rem;
       align-items: center;
       justify-content: center;
       margin-top: 0.4rem;
@@ -71,12 +77,11 @@
       font-size: 1.2rem;
       min-height: 2rem;
     }
-
     .term-text {
       font-size: 1.2rem;
     }
 
-    .input-digit {
+    .input-char {
       width: 2.1rem;
       height: 2.1rem;
       border-radius: 8px;
@@ -86,11 +91,11 @@
       cursor: pointer;
       text-align: center;
     }
-    .input-digit.correct {
+    .input-char.correct {
       border-color: #16a34a;
       background: #dcfce7;
     }
-    .input-digit.incorrect {
+    .input-char.incorrect {
       border-color: #b91c1c;
       background: #fee2e2;
     }
@@ -125,6 +130,10 @@
     .feedback.ok { color: #15803d; }
     .feedback.error { color: #b91c1c; }
 
+    .hidden {
+      display: none;
+    }
+
     /* Popup */
     .popup-overlay {
       position: fixed;
@@ -140,7 +149,7 @@
       border-radius: 14px;
       padding: 0.8rem 1rem;
       box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-      max-width: 260px;
+      max-width: 300px;
       width: 100%;
     }
     .popup-title {
@@ -149,21 +158,24 @@
       margin-bottom: 0.4rem;
       font-size: 0.95rem;
     }
-    .digit-grid {
+    .char-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0,1fr));
+      grid-template-columns: repeat(6, minmax(0,1fr));
       gap: 0.3rem;
       margin-bottom: 0.4rem;
+      justify-items: center;
     }
-    .digit-btn {
-      padding: 0.3rem 0;
+    .char-btn {
+      padding: 0.25rem 0;
       border-radius: 8px;
       border: 1px solid #d1d5db;
       background: #f9fafb;
       font-size: 1.05rem;
       cursor: pointer;
+      width: 2.1rem;
+      text-align: center;
     }
-    .digit-btn:hover {
+    .char-btn:hover {
       background: #e5e7eb;
     }
     .popup-footer {
@@ -184,40 +196,53 @@
 </head>
 <body>
 <div class="app">
-  <h1>Terme mit Klammern</h1>
-  <div class="subtitle">6. Klasse – Distributivgesetz: a · (x + b) = ax + c</div>
+  <h1>Terme und Klammern</h1>
+  <div class="subtitle">6. Klasse – Distributivgesetz mit Variablen</div>
 
-  <!-- Aufgabe gross zur Orientierung -->
+  <div class="mode-text" id="mode-text"></div>
+
+  <!-- Gegebener Term gross zur Orientierung -->
   <div class="task-line" id="task-line"></div>
 
-  <div class="hint">
-    Wandle den Term in die Form <strong>ax + c</strong> um. Trage nur die Zahlen ein.
-  </div>
+  <div class="hint" id="hint"></div>
 
-  <!-- Raster -->
+  <!-- Antwort-Raster -->
   <div class="layout">
-    <!-- Zeile 1: Term mit Klammer (nur Anzeige) -->
-    <div class="label-cell">Klammerterm:</div>
-    <div class="digit-cell term-text" style="grid-column: span 4; text-align:left;" id="term-with-brackets"></div>
 
-    <!-- Zeile 2: Ausmultipliziert, aber noch nicht vereinfacht (nur Anzeige) -->
-    <div class="label-cell">Ausmultipliziert:</div>
-    <div class="digit-cell term-text" style="grid-column: span 4; text-align:left;" id="term-distributed"></div>
+    <!-- Zeile: Anzeige des gegebenen Terms (zur Sicherheit noch einmal klein) -->
+    <div class="label-cell">Gegeben:</div>
+    <div class="digit-cell term-text" style="grid-column: span 6; text-align:left;" id="given-term-small"></div>
 
-    <!-- Zeile 3: Vereinfacht ax + c – Eingabe der Koeffizienten -->
-    <div class="label-cell">Vereinfacht:</div>
-    <!-- Koeffizient vor x: max 1-stellig (2–9) -->
-    <div class="digit-cell">
-      <input class="input-digit coeff-x" data-pos="coeff-x" readonly>
+    <!-- Zeile: Antworttyp A – Klammer auflösen -->
+    <div class="label-cell" id="label-expand">Gesucht (ohne Klammer):</div>
+    <!-- ax ± ab -->
+    <div class="digit-cell expand-row">
+      <input class="input-char expand-input" data-role="coeff1">
     </div>
-    <div class="digit-cell" style="text-align:left;">x +</div>
-    <!-- c: Konstante max 2-stellig (2–81) -->
-    <div class="digit-cell">
-      <input class="input-digit c-tens" data-pos="c-tens" readonly>
+    <div class="digit-cell expand-row">x</div>
+    <div class="digit-cell expand-row" id="expand-sign-cell"></div>
+    <div class="digit-cell expand-row">
+      <input class="input-char expand-input" data-role="coeff2">
     </div>
-    <div class="digit-cell">
-      <input class="input-digit c-ones" data-pos="c-ones" readonly>
+    <div class="digit-cell expand-row">
+      <input class="input-char expand-input" data-role="inner-var">
     </div>
+    <div class="digit-cell expand-row"></div>
+
+    <!-- Zeile: Antworttyp B – Klammer bilden -->
+    <div class="label-cell" id="label-factor">Gesucht (mit Klammer):</div>
+    <!-- a(x ± b) -->
+    <div class="digit-cell factor-row">
+      <input class="input-char factor-input" data-role="outer">
+    </div>
+    <div class="digit-cell factor-row">(</div>
+    <div class="digit-cell factor-row">x</div>
+    <div class="digit-cell factor-row" id="factor-sign-cell"></div>
+    <div class="digit-cell factor-row">
+      <input class="input-char factor-input" data-role="inner">
+    </div>
+    <div class="digit-cell factor-row">)</div>
+
   </div>
 
   <div class="buttons-row">
@@ -229,11 +254,11 @@
   <div class="feedback" id="feedback"></div>
 </div>
 
-<!-- Popup für Ziffernauswahl -->
+<!-- Popup für Buchstabenauswahl -->
 <div class="popup-overlay" id="popup-overlay">
   <div class="popup">
-    <div class="popup-title">Ziffer auswählen</div>
-    <div class="digit-grid" id="digit-grid"></div>
+    <div class="popup-title">Buchstaben auswählen</div>
+    <div class="char-grid" id="char-grid"></div>
     <div class="popup-footer">
       <button class="popup-close" id="popup-close-btn">Abbrechen</button>
     </div>
@@ -241,38 +266,52 @@
 </div>
 
 <script>
-  // Wir brauchen max. 2 Stellen für c (0–99), a ist 1-stellig (2–9).
-  let a = 0;
-  let b = 0;
+  // Pool für Koeffizienten / innere Variable (x ist immer die "Hauptvariable")
+  const LETTERS = ['a','b','c','d','k','m','n','p','q','r','s','t'];
 
-  let coeffXCorrect = 0;
-  let cCorrect = 0; // ganze Zahl, wir splitten in Zehner / Einer
+  let exerciseType = 'expand'; // 'expand' oder 'factor'
+  let outerLetter = 'a';
+  let innerLetter = 'b';
+  let signChar = '+'; // '+' oder '-'
 
   let activeInput = null;
 
-  const taskLine  = document.getElementById('task-line');
-  const termWithBracketsEl = document.getElementById('term-with-brackets');
-  const termDistributedEl  = document.getElementById('term-distributed');
+  const modeTextEl   = document.getElementById('mode-text');
+  const taskLineEl   = document.getElementById('task-line');
+  const hintEl       = document.getElementById('hint');
+  const givenSmallEl = document.getElementById('given-term-small');
 
-  const coeffXInput = document.querySelector('.coeff-x');
-  const cTensInput  = document.querySelector('.c-tens');
-  const cOnesInput  = document.querySelector('.c-ones');
+  const expandInputs = Array.from(document.querySelectorAll('.expand-input'));
+  const factorInputs = Array.from(document.querySelectorAll('.factor-input'));
 
-  const newBtn     = document.getElementById('new-btn');
-  const checkBtn   = document.getElementById('check-btn');
-  const doneBtn    = document.getElementById('done-btn');
-  const feedbackEl = document.getElementById('feedback');
+  const labelExpand  = document.getElementById('label-expand');
+  const labelFactor  = document.getElementById('label-factor');
+  const expandSignCell = document.getElementById('expand-sign-cell');
+  const factorSignCell = document.getElementById('factor-sign-cell');
+
+  const feedbackEl   = document.getElementById('feedback');
+  const newBtn       = document.getElementById('new-btn');
+  const checkBtn     = document.getElementById('check-btn');
+  const doneBtn      = document.getElementById('done-btn');
 
   const popupOverlay  = document.getElementById('popup-overlay');
-  const digitGrid     = document.getElementById('digit-grid');
+  const charGrid      = document.getElementById('char-grid');
   const popupCloseBtn = document.getElementById('popup-close-btn');
 
   function randomInt(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
   }
 
+  function randomLetter(exclude) {
+    let pool = LETTERS;
+    if (exclude) {
+      pool = LETTERS.filter(ch => ch !== exclude);
+    }
+    return pool[randomInt(0, pool.length - 1)];
+  }
+
   function resetInputs() {
-    [coeffXInput, cTensInput, cOnesInput].forEach(inp => {
+    [...expandInputs, ...factorInputs].forEach(inp => {
       inp.value = '';
       inp.classList.remove('correct', 'incorrect');
     });
@@ -282,19 +321,21 @@
 
   /* Popup-Logik */
 
-  function buildDigitButtons() {
-    digitGrid.innerHTML = '';
-    for (let d = 0; d <= 9; d++) {
+  function buildCharButtons() {
+    charGrid.innerHTML = '';
+    // nur Buchstaben aus LETTERS, plus 'x' falls du das auch wählen lassen willst
+    const chars = [...LETTERS, 'x'];
+    chars.forEach(ch => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'digit-btn';
-      btn.textContent = String(d);
+      btn.className = 'char-btn';
+      btn.textContent = ch;
       btn.addEventListener('click', () => {
-        if (activeInput) activeInput.value = String(d);
+        if (activeInput) activeInput.value = ch;
         hidePopup();
       });
-      digitGrid.appendChild(btn);
-    }
+      charGrid.appendChild(btn);
+    });
   }
 
   function showPopupForInput(inputEl) {
@@ -313,7 +354,8 @@
   });
 
   function setupInputClicks() {
-    [coeffXInput, cTensInput, cOnesInput].forEach(inp => {
+    const allInputs = [...expandInputs, ...factorInputs];
+    allInputs.forEach(inp => {
       inp.addEventListener('click', () => {
         inp.classList.remove('correct', 'incorrect');
         showPopupForInput(inp);
@@ -324,23 +366,44 @@
   /* Aufgabengenerierung */
 
   function generateProblem() {
-    // a = 2..9, b = 1..9
-    a = randomInt(2, 9);
-    b = randomInt(1, 9);
+    // Typ zufällig
+    exerciseType = Math.random() < 0.5 ? 'expand' : 'factor';
 
-    coeffXCorrect = a;
-    cCorrect      = a * b; // 2..81
+    // Buchstaben wählen
+    outerLetter = randomLetter();
+    innerLetter = randomLetter(outerLetter);
+    signChar = Math.random() < 0.5 ? '+' : '-';
 
-    // Darstellung:
-    // Klammerterm: a · (x + b)
-    termWithBracketsEl.textContent = a + ' · (x + ' + b + ')';
+    const termWithKlammer = outerLetter + '(x ' + signChar + ' ' + innerLetter + ')';
+    const termWithoutKlammer = outerLetter + 'x ' + signChar + ' ' + outerLetter + innerLetter;
 
-    // Ausmultipliziert (symbolisch): a·x + a·b
-    termDistributedEl.textContent = a + '·x + ' + a + '·' + b;
+    if (exerciseType === 'expand') {
+      modeTextEl.textContent = 'Aufgabe: Klammer auflösen';
+      taskLineEl.textContent = termWithKlammer;
+      givenSmallEl.textContent = termWithKlammer;
+      hintEl.textContent = 'Schreibe den Term ohne Klammer in der Form ax ' + signChar + ' ab. Trage nur Buchstaben ein.';
+      expandSignCell.textContent = signChar;
+      factorSignCell.textContent = signChar;
 
-    // Kurz im Kopf ausrechnen für Feedback oben:
-    const cDisplay = cCorrect;
-    taskLine.textContent = a + ' · (x + ' + b + ') = ' + a + 'x + ' + cDisplay;
+      // expand-Inputs sichtbar, factor-Inputs sichtbar (wir brauchen beide Zeilen, aber nur eine ist "gesucht")
+      labelExpand.classList.remove('hidden');
+      labelFactor.classList.add('hidden');
+      document.querySelectorAll('.expand-row').forEach(el => el.classList.remove('hidden'));
+      document.querySelectorAll('.factor-row').forEach(el => el.classList.add('hidden'));
+
+    } else {
+      modeTextEl.textContent = 'Aufgabe: Klammer bilden';
+      taskLineEl.textContent = termWithoutKlammer;
+      givenSmallEl.textContent = termWithoutKlammer;
+      hintEl.textContent = 'Fasse den Term zu a(x ' + signChar + ' b) zusammen. Trage nur Buchstaben ein.';
+      expandSignCell.textContent = signChar;
+      factorSignCell.textContent = signChar;
+
+      labelExpand.classList.add('hidden');
+      labelFactor.classList.remove('hidden');
+      document.querySelectorAll('.expand-row').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.factor-row').forEach(el => el.classList.remove('hidden'));
+    }
 
     resetInputs();
   }
@@ -350,45 +413,53 @@
   function checkSolution() {
     let allCorrect = true;
 
-    // Koeffizient vor x
-    const coeffValue = coeffXInput.value === '' ? NaN : parseInt(coeffXInput.value, 10);
-    coeffXInput.classList.remove('correct', 'incorrect');
-    if (coeffValue === coeffXCorrect) {
-      coeffXInput.classList.add('correct');
+    if (exerciseType === 'expand') {
+      // Erwartet: coeff1 = outerLetter, coeff2 = outerLetter, innerVar = innerLetter
+      expandInputs.forEach(inp => {
+        const role = inp.dataset.role;
+        let expected = '';
+        if (role === 'coeff1' || role === 'coeff2') expected = outerLetter;
+        if (role === 'inner-var') expected = innerLetter;
+
+        const value = (inp.value || '').trim();
+        inp.classList.remove('correct', 'incorrect');
+        if (value === expected) {
+          inp.classList.add('correct');
+        } else {
+          inp.classList.add('incorrect');
+          allCorrect = false;
+        }
+      });
+
+      // Factor-Inputs werden ignoriert, aber evtl. als neutral gelassen
+
     } else {
-      coeffXInput.classList.add('incorrect');
-      allCorrect = false;
-    }
+      // exerciseType === 'factor'
+      // Erwartet: outer = outerLetter, inner = innerLetter
+      factorInputs.forEach(inp => {
+        const role = inp.dataset.role;
+        let expected = '';
+        if (role === 'outer') expected = outerLetter;
+        if (role === 'inner') expected = innerLetter;
 
-    // Konstante c = a * b -> Zehner & Einer
-    const expectedTens = Math.floor(cCorrect / 10);
-    const expectedOnes = cCorrect % 10;
+        const value = (inp.value || '').trim();
+        inp.classList.remove('correct', 'incorrect');
+        if (value === expected) {
+          inp.classList.add('correct');
+        } else {
+          inp.classList.add('incorrect');
+          allCorrect = false;
+        }
+      });
 
-    const tensVal = cTensInput.value === '' ? 0 : parseInt(cTensInput.value, 10);
-    const onesVal = cOnesInput.value === '' ? 0 : parseInt(cOnesInput.value, 10);
-
-    cTensInput.classList.remove('correct', 'incorrect');
-    cOnesInput.classList.remove('correct', 'incorrect');
-
-    if (tensVal === expectedTens) {
-      cTensInput.classList.add('correct');
-    } else {
-      cTensInput.classList.add('incorrect');
-      allCorrect = false;
-    }
-
-    if (onesVal === expectedOnes) {
-      cOnesInput.classList.add('correct');
-    } else {
-      cOnesInput.classList.add('incorrect');
-      allCorrect = false;
+      // Expand-Inputs werden ignoriert
     }
 
     if (allCorrect) {
-      feedbackEl.textContent = 'Super, der Term ist richtig vereinfacht! 🎉';
+      feedbackEl.textContent = 'Super, der Term ist richtig umgeformt! 🎉';
       feedbackEl.className = 'feedback ok';
     } else {
-      feedbackEl.textContent = 'Einige Zahlen stimmen noch nicht. Prüfe deinen Term nochmals.';
+      feedbackEl.textContent = 'Einige Buchstaben stimmen noch nicht. Prüfe deinen Term genau.';
       feedbackEl.className = 'feedback error';
     }
   }
@@ -405,9 +476,11 @@
           {
             type: 'lv_task_done',
             status: 'completed',
-            exercise: 'terms_brackets_distributive',
-            factor_a: a,
-            addend_b: b
+            exercise: 'terms_brackets_distributive_algebraic',
+            mode: exerciseType,
+            outer: outerLetter,
+            inner: innerLetter,
+            sign: signChar
           },
           '*'
         );
@@ -421,7 +494,7 @@
   checkBtn.addEventListener('click', checkSolution);
   doneBtn.addEventListener('click', markDone);
 
-  buildDigitButtons();
+  buildCharButtons();
   setupInputClicks();
   generateProblem();
 </script>
