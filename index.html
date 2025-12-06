@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Terme mit Klammern – Distributivgesetz</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI";
+      background: #f3f4f6;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .app {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      padding: 2rem 2.5rem;
+      max-width: 520px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    h1 {
+      margin-top: 0;
+      text-align: center;
+      font-size: 1.4rem;
+    }
+    .subtitle {
+      text-align: center;
+      color: #4b5563;
+      margin-bottom: 0.8rem;
+      font-size: 0.9rem;
+    }
+
+    .task-line {
+      text-align: center;
+      font-size: 1.7rem;
+      font-weight: 700;
+      margin-bottom: 0.8rem;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-bottom: 0.8rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: auto repeat(4, 2.4rem);
+      gap: 0.18rem;
+      align-items: center;
+      justify-content: center;
+      margin-top: 0.4rem;
+    }
+    .label-cell {
+      text-align: right;
+      padding-right: 0.4rem;
+      font-size: 1rem;
+      color: #111827;
+      min-height: 2rem;
+      white-space: nowrap;
+    }
+    .digit-cell {
+      text-align: center;
+      font-size: 1.2rem;
+      min-height: 2rem;
+    }
+
+    .term-text {
+      font-size: 1.2rem;
+    }
+
+    .input-digit {
+      width: 2.1rem;
+      height: 2.1rem;
+      border-radius: 8px;
+      border: 2px solid #d1d5db;
+      font-size: 1.1rem;
+      background: #f9fafb;
+      cursor: pointer;
+      text-align: center;
+    }
+    .input-digit.correct {
+      border-color: #16a34a;
+      background: #dcfce7;
+    }
+    .input-digit.incorrect {
+      border-color: #b91c1c;
+      background: #fee2e2;
+    }
+
+    .buttons-row {
+      margin-top: 1.2rem;
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 0.45rem 1.1rem;
+      border-radius: 999px;
+      background: #f9fafb;
+      border: 1px solid #d1d5db;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .btn:hover {
+      background: #e5e7eb;
+      border-color: #9ca3af;
+    }
+    .feedback {
+      text-align: center;
+      margin-top: 0.4rem;
+      min-height: 1.2rem;
+      font-weight: 500;
+      font-size: 0.95rem;
+    }
+    .feedback.ok { color: #15803d; }
+    .feedback.error { color: #b91c1c; }
+
+    /* Popup */
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .popup {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 0.8rem 1rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      max-width: 260px;
+      width: 100%;
+    }
+    .popup-title {
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      font-size: 0.95rem;
+    }
+    .digit-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0,1fr));
+      gap: 0.3rem;
+      margin-bottom: 0.4rem;
+    }
+    .digit-btn {
+      padding: 0.3rem 0;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      font-size: 1.05rem;
+      cursor: pointer;
+    }
+    .digit-btn:hover {
+      background: #e5e7eb;
+    }
+    .popup-footer {
+      text-align: center;
+    }
+    .popup-close {
+      padding: 0.25rem 0.8rem;
+      border-radius: 999px;
+      border: none;
+      background: #e5e7eb;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .popup-close:hover {
+      background: #d1d5db;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>Terme mit Klammern</h1>
+  <div class="subtitle">6. Klasse – Distributivgesetz: a · (x + b) = ax + c</div>
+
+  <!-- Aufgabe gross zur Orientierung -->
+  <div class="task-line" id="task-line"></div>
+
+  <div class="hint">
+    Wandle den Term in die Form <strong>ax + c</strong> um. Trage nur die Zahlen ein.
+  </div>
+
+  <!-- Raster -->
+  <div class="layout">
+    <!-- Zeile 1: Term mit Klammer (nur Anzeige) -->
+    <div class="label-cell">Klammerterm:</div>
+    <div class="digit-cell term-text" style="grid-column: span 4; text-align:left;" id="term-with-brackets"></div>
+
+    <!-- Zeile 2: Ausmultipliziert, aber noch nicht vereinfacht (nur Anzeige) -->
+    <div class="label-cell">Ausmultipliziert:</div>
+    <div class="digit-cell term-text" style="grid-column: span 4; text-align:left;" id="term-distributed"></div>
+
+    <!-- Zeile 3: Vereinfacht ax + c – Eingabe der Koeffizienten -->
+    <div class="label-cell">Vereinfacht:</div>
+    <!-- Koeffizient vor x: max 1-stellig (2–9) -->
+    <div class="digit-cell">
+      <input class="input-digit coeff-x" data-pos="coeff-x" readonly>
+    </div>
+    <div class="digit-cell" style="text-align:left;">x +</div>
+    <!-- c: Konstante max 2-stellig (2–81) -->
+    <div class="digit-cell">
+      <input class="input-digit c-tens" data-pos="c-tens" readonly>
+    </div>
+    <div class="digit-cell">
+      <input class="input-digit c-ones" data-pos="c-ones" readonly>
+    </div>
+  </div>
+
+  <div class="buttons-row">
+    <button class="btn" id="new-btn">Neue Aufgabe</button>
+    <button class="btn" id="check-btn">Überprüfen</button>
+    <button class="btn" id="done-btn">Erledigt</button>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+</div>
+
+<!-- Popup für Ziffernauswahl -->
+<div class="popup-overlay" id="popup-overlay">
+  <div class="popup">
+    <div class="popup-title">Ziffer auswählen</div>
+    <div class="digit-grid" id="digit-grid"></div>
+    <div class="popup-footer">
+      <button class="popup-close" id="popup-close-btn">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Wir brauchen max. 2 Stellen für c (0–99), a ist 1-stellig (2–9).
+  let a = 0;
+  let b = 0;
+
+  let coeffXCorrect = 0;
+  let cCorrect = 0; // ganze Zahl, wir splitten in Zehner / Einer
+
+  let activeInput = null;
+
+  const taskLine  = document.getElementById('task-line');
+  const termWithBracketsEl = document.getElementById('term-with-brackets');
+  const termDistributedEl  = document.getElementById('term-distributed');
+
+  const coeffXInput = document.querySelector('.coeff-x');
+  const cTensInput  = document.querySelector('.c-tens');
+  const cOnesInput  = document.querySelector('.c-ones');
+
+  const newBtn     = document.getElementById('new-btn');
+  const checkBtn   = document.getElementById('check-btn');
+  const doneBtn    = document.getElementById('done-btn');
+  const feedbackEl = document.getElementById('feedback');
+
+  const popupOverlay  = document.getElementById('popup-overlay');
+  const digitGrid     = document.getElementById('digit-grid');
+  const popupCloseBtn = document.getElementById('popup-close-btn');
+
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function resetInputs() {
+    [coeffXInput, cTensInput, cOnesInput].forEach(inp => {
+      inp.value = '';
+      inp.classList.remove('correct', 'incorrect');
+    });
+    feedbackEl.textContent = '';
+    feedbackEl.className = 'feedback';
+  }
+
+  /* Popup-Logik */
+
+  function buildDigitButtons() {
+    digitGrid.innerHTML = '';
+    for (let d = 0; d <= 9; d++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'digit-btn';
+      btn.textContent = String(d);
+      btn.addEventListener('click', () => {
+        if (activeInput) activeInput.value = String(d);
+        hidePopup();
+      });
+      digitGrid.appendChild(btn);
+    }
+  }
+
+  function showPopupForInput(inputEl) {
+    activeInput = inputEl;
+    popupOverlay.style.display = 'flex';
+  }
+
+  function hidePopup() {
+    popupOverlay.style.display = 'none';
+    activeInput = null;
+  }
+
+  popupCloseBtn.addEventListener('click', hidePopup);
+  popupOverlay.addEventListener('click', (e) => {
+    if (e.target === popupOverlay) hidePopup();
+  });
+
+  function setupInputClicks() {
+    [coeffXInput, cTensInput, cOnesInput].forEach(inp => {
+      inp.addEventListener('click', () => {
+        inp.classList.remove('correct', 'incorrect');
+        showPopupForInput(inp);
+      });
+    });
+  }
+
+  /* Aufgabengenerierung */
+
+  function generateProblem() {
+    // a = 2..9, b = 1..9
+    a = randomInt(2, 9);
+    b = randomInt(1, 9);
+
+    coeffXCorrect = a;
+    cCorrect      = a * b; // 2..81
+
+    // Darstellung:
+    // Klammerterm: a · (x + b)
+    termWithBracketsEl.textContent = a + ' · (x + ' + b + ')';
+
+    // Ausmultipliziert (symbolisch): a·x + a·b
+    termDistributedEl.textContent = a + '·x + ' + a + '·' + b;
+
+    // Kurz im Kopf ausrechnen für Feedback oben:
+    const cDisplay = cCorrect;
+    taskLine.textContent = a + ' · (x + ' + b + ') = ' + a + 'x + ' + cDisplay;
+
+    resetInputs();
+  }
+
+  /* Lösung prüfen */
+
+  function checkSolution() {
+    let allCorrect = true;
+
+    // Koeffizient vor x
+    const coeffValue = coeffXInput.value === '' ? NaN : parseInt(coeffXInput.value, 10);
+    coeffXInput.classList.remove('correct', 'incorrect');
+    if (coeffValue === coeffXCorrect) {
+      coeffXInput.classList.add('correct');
+    } else {
+      coeffXInput.classList.add('incorrect');
+      allCorrect = false;
+    }
+
+    // Konstante c = a * b -> Zehner & Einer
+    const expectedTens = Math.floor(cCorrect / 10);
+    const expectedOnes = cCorrect % 10;
+
+    const tensVal = cTensInput.value === '' ? 0 : parseInt(cTensInput.value, 10);
+    const onesVal = cOnesInput.value === '' ? 0 : parseInt(cOnesInput.value, 10);
+
+    cTensInput.classList.remove('correct', 'incorrect');
+    cOnesInput.classList.remove('correct', 'incorrect');
+
+    if (tensVal === expectedTens) {
+      cTensInput.classList.add('correct');
+    } else {
+      cTensInput.classList.add('incorrect');
+      allCorrect = false;
+    }
+
+    if (onesVal === expectedOnes) {
+      cOnesInput.classList.add('correct');
+    } else {
+      cOnesInput.classList.add('incorrect');
+      allCorrect = false;
+    }
+
+    if (allCorrect) {
+      feedbackEl.textContent = 'Super, der Term ist richtig vereinfacht! 🎉';
+      feedbackEl.className = 'feedback ok';
+    } else {
+      feedbackEl.textContent = 'Einige Zahlen stimmen noch nicht. Prüfe deinen Term nochmals.';
+      feedbackEl.className = 'feedback error';
+    }
+  }
+
+  /* Rückmeldung an LearningView */
+
+  function markDone() {
+    feedbackEl.textContent = 'Aufgabe als erledigt markiert. (LearningView wird informiert, falls eingebunden.)';
+    feedbackEl.className = 'feedback ok';
+
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          {
+            type: 'lv_task_done',
+            status: 'completed',
+            exercise: 'terms_brackets_distributive',
+            factor_a: a,
+            addend_b: b
+          },
+          '*'
+        );
+      }
+    } catch (e) {
+      console.error('Senden an Parent fehlgeschlagen:', e);
+    }
+  }
+
+  newBtn.addEventListener('click', generateProblem);
+  checkBtn.addEventListener('click', checkSolution);
+  doneBtn.addEventListener('click', markDone);
+
+  buildDigitButtons();
+  setupInputClicks();
+  generateProblem();
+</script>
+</body>
+</html>
